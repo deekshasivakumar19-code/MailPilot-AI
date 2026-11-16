@@ -17,6 +17,17 @@ Open the frontend at http://localhost:5173. The Express API listens on port 5001
 
 Set `VITE_API_URL` in the frontend environment if the API uses a different address. Set `CLIENT_ORIGINS` to the exact frontend origin(s) allowed to send credentialed requests.
 
+## Render deployment
+
+Deploy `client` as a Render Static Site (`npm run build`, publish directory `dist`) and `server` as a Render Web Service (`npm install`, start command `npm start`). Configure these service environment variables:
+
+- **Client:** `VITE_API_URL=https://mailpilot-ai-qd64.onrender.com/api`
+- **Server:** `CLIENT_ORIGINS=https://mailpilot-ai-client.onrender.com` and `NODE_ENV=production`
+
+Keep the existing server-only `MONGODB_URI` and `AUTH_TOKEN_SECRET` values configured in Render; do not copy them to the client. `VITE_API_URL` is used at build time, so redeploy the client after changing it. The API allows credentials in CORS, and production session cookies use `SameSite=None; Secure` so browsers can send them with the cross-origin API requests. Local development keeps `SameSite=Lax` and does not require HTTPS.
+
+Some browsers or privacy settings block third-party cookies even when `SameSite=None; Secure` is set. For those clients, use custom frontend and API hostnames under the same registrable domain (for example, `app.example.com` and `api.example.com`), then update `VITE_API_URL` and `CLIENT_ORIGINS` to those exact HTTPS URLs and redeploy both services.
+
 If the machine's default DNS resolver cannot resolve the Atlas SRV record, optionally set `MONGODB_DNS_SERVERS` in `server/.env` to a comma-separated list of trusted DNS server IPs (for example, `8.8.8.8,1.1.1.1`). The backend uses a dedicated `dns.Resolver` instance for MongoDB SRV and TXT lookups only; it does not call `dns.setServers()` or change DNS behavior for other requests. With this override enabled, the SRV host list is resolved at startup and used as a standard MongoDB seed list. Restart the API to pick up later Atlas SRV membership changes. Leave this setting empty to use the MongoDB driver's normal SRV and DNS behavior.
 
 ## Authentication and account data

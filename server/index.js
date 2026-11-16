@@ -39,6 +39,13 @@ if (!mongodbUri) {
 }
 const mongodbDnsServers = process.env.MONGODB_DNS_SERVERS || "";
 const cookieName = "mailpilot_session";
+const isProduction = process.env.NODE_ENV === "production" || process.env.RENDER === "true";
+const sessionCookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "lax",
+  path: "/"
+};
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
   email: { type: String, required: true, trim: true, lowercase: true, maxlength: 254, unique: true },
@@ -87,21 +94,13 @@ function setSessionCookie(res, account, rememberMe) {
     { algorithm: "HS256", subject: account._id.toString(), expiresIn: rememberMe ? "30d" : "8h" }
   );
   res.cookie(cookieName, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
+    ...sessionCookieOptions,
     maxAge: lifetime
   });
 }
 
 function clearSessionCookie(res) {
-  res.clearCookie(cookieName, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/"
-  });
+  res.clearCookie(cookieName, sessionCookieOptions);
 }
 
 function requireAuth(req, res, next) {
