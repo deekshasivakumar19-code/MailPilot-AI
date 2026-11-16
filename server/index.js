@@ -106,22 +106,18 @@ function clearSessionCookie(res) {
 
 function requireAuth(req, res, next) {
   const token = getCookie(req, cookieName);
-  console.log("[AUTH CHECK] Cookie received:", !!token);
   if (!token) return res.status(401).json({ error: "Please sign in to continue." });
   let payload;
   try {
     payload = jwt.verify(token, authSecret, { algorithms: ["HS256"] });
-  } catch (error) {
-  console.log("[AUTH CHECK] JWT failed:", error.name);
+  } catch {
     return res.status(401).json({ error: "Your session has expired. Please sign in again." });
   }
   if (typeof payload.sub !== "string" || !mongoose.isValidObjectId(payload.sub)) {
     return res.status(401).json({ error: "Your session has expired. Please sign in again." });
   }
   User.findById(payload.sub).exec().then(account => {
-    console.log("[AUTH CHECK] Account found:", !!account);
-    console.log("[AUTH CHECK] Version matches:", !!account && account.tokenVersion === payload.tokenVersion);
-     if (!account || account.tokenVersion !== payload.tokenVersion) {
+    if (!account || account.tokenVersion !== payload.tokenVersion) {
       return res.status(401).json({ error: "Your session has expired. Please sign in again." });
     }
     req.account = account;
@@ -551,4 +547,16 @@ try {
   console.log("Connected to MongoDB Atlas.");
   app.listen(port, () => console.log(`MailPilot API running on port ${port}`));
 } catch (error) {
-  
+  console.error("MongoDB connection failed:", {
+    name: error.name,
+    code: error.code,
+    message: error.message,
+    cause: error.cause?.message
+  });
+
+  if (error.reason) {
+    console.error("Server selection reason:", error.reason.message);
+  }
+
+  process.exitCode = 1;
+}
