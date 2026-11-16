@@ -547,7 +547,16 @@ try {
   console.log("Connected to MongoDB Atlas.");
   app.listen(port, () => console.log(`MailPilot API running on port ${port}`));
 } catch (error) {
-  const reason = typeof error.code === "string" && error.code ? error.code : error.name;
-  console.error(`Could not connect to MongoDB Atlas (${reason}).`);
+  console.error("MongoDB connection failed:", {
+    name: error.name,
+    code: error.code,
+    message: error.message,
+    cause: error.cause?.message
+  });
+
+  if (error.reason) {
+    console.error("Server selection reason:", error.reason.message);
+  }
+
   process.exitCode = 1;
 }
